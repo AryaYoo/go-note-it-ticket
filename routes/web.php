@@ -91,6 +91,11 @@ Route::middleware('auth')->group(function () {
         // Export Database SQL
         Route::get('/export-database', [\App\Http\Controllers\SuperAdminController::class, 'exportDatabase'])->name('export-database');
 
+        // Migrasi Data (Impor SQL & Hapus Data)
+        Route::get('/migration', [\App\Http\Controllers\SuperAdminController::class, 'migration'])->name('migration');
+        Route::post('/migration/import', [\App\Http\Controllers\SuperAdminController::class, 'importDatabase'])->name('migration.import');
+        Route::post('/migration/purge', [\App\Http\Controllers\SuperAdminController::class, 'purgeData'])->name('migration.purge');
+
         // Managers
         Route::get('/managers', [\App\Http\Controllers\SuperAdminController::class, 'managers'])->name('managers');
         Route::post('/managers', [\App\Http\Controllers\SuperAdminController::class, 'storeManager'])->name('managers.store');

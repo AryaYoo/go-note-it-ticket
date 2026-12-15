@@ -89,10 +89,36 @@
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
                         <span>Manager</span>
                     </a>
-                    <a href="{{ route('superadmin.export-database') }}" class="nav-item {{ request()->routeIs('superadmin.export-database') ? 'active' : '' }}" title="Export SQL" style="color:#E0E7FF;">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                        <span>Export SQL</span>
+                    <a href="{{ route('superadmin.migration') }}" class="nav-item {{ request()->routeIs('superadmin.migration*') ? 'active' : '' }}" title="Migrasi Data" style="color:#E0E7FF;">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+                        <span>Migrasi Data</span>
                     </a>
+                    <div class="sidebar-submenu-wrap" id="sa-export-submenu-wrap">
+                        <button type="button"
+                            id="sa-export-toggle"
+                            class="nav-item nav-submenu-toggle {{ request()->routeIs('superadmin.export-database') ? 'active' : '' }}"
+                            title="Export SQL"
+                            aria-expanded="false"
+                            style="color:#E0E7FF;">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                            <span>Export SQL</span>
+                            <svg class="nav-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+                        </button>
+                        <div class="sidebar-submenu" id="sa-export-submenu">
+                            <a href="{{ route('superadmin.export-database', ['type' => 'full']) }}" class="sidebar-submenu-item" title="Eksport Seluruh Database">
+                                <span class="submenu-dot"></span>
+                                <span>Seluruh Database</span>
+                            </a>
+                            <a href="{{ route('superadmin.export-database', ['type' => 'structure']) }}" class="sidebar-submenu-item" title="Eksport Structure Database Saja">
+                                <span class="submenu-dot"></span>
+                                <span>Structure Saja</span>
+                            </a>
+                            <a href="{{ route('superadmin.export-database', ['type' => 'data']) }}" class="sidebar-submenu-item" title="Eksport Data Database Saja">
+                                <span class="submenu-dot"></span>
+                                <span>Data Saja</span>
+                            </a>
+                        </div>
+                    </div>
                 </div>
             @endif
 
@@ -254,6 +280,29 @@ Swal.fire({
     // Restore desktop collapsed state on load
     if (localStorage.getItem('sidebar-state') === 'collapsed' && window.innerWidth > 768) {
         document.body.classList.add('sidebar-collapsed');
+    }
+
+    // Super Admin Export SQL submenu toggle
+    const saExportWrap = document.getElementById('sa-export-submenu-wrap');
+    const saExportToggle = document.getElementById('sa-export-toggle');
+    if (saExportWrap && saExportToggle) {
+        if (localStorage.getItem('sa-export-submenu-open') === '1') {
+            saExportWrap.classList.add('open');
+            saExportToggle.setAttribute('aria-expanded', 'true');
+        }
+        saExportToggle.addEventListener('click', function() {
+            if (document.body.classList.contains('sidebar-collapsed') && window.innerWidth > 768) {
+                document.body.classList.remove('sidebar-collapsed');
+                localStorage.setItem('sidebar-state', 'expanded');
+                saExportWrap.classList.add('open');
+                saExportToggle.setAttribute('aria-expanded', 'true');
+                localStorage.setItem('sa-export-submenu-open', '1');
+                return;
+            }
+            const isOpen = saExportWrap.classList.toggle('open');
+            saExportToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+            localStorage.setItem('sa-export-submenu-open', isOpen ? '1' : '0');
+        });
     }
 
     // Mobile Sidebar Drawer Controls

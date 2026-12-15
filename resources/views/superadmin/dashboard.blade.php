@@ -154,6 +154,40 @@
     .sa-action-btn:hover { border-color: var(--sa-purple); background: var(--sa-purple-l); transform: translateY(-2px); }
     .sa-action-icon { width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; }
     .sa-action-label { font-size: 12.5px; font-weight: 600; text-align: center; }
+    .sa-export-submenu {
+        grid-column: 1 / -1;
+        display: none;
+        flex-direction: column;
+        gap: 6px;
+        padding: 10px;
+        border-radius: 10px;
+        background: #F9FAFB;
+        border: 1px solid var(--border);
+    }
+    .sa-export-submenu.open { display: flex; }
+    .sa-export-option {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 9px 12px;
+        border-radius: 8px;
+        background: #fff;
+        border: 1px solid var(--border);
+        text-decoration: none;
+        color: var(--text);
+        font-size: 12.5px;
+        font-weight: 600;
+        transition: border-color .15s, background .15s;
+    }
+    .sa-export-option:hover {
+        border-color: var(--sa-green);
+        background: var(--sa-green-l);
+    }
+    .sa-export-option-sub {
+        font-size: 11px;
+        font-weight: 400;
+        color: var(--muted);
+    }
 </style>
 @endpush
 
@@ -288,7 +322,7 @@
                 </div>
                 <span class="sa-action-label">Kelola Manager</span>
             </a>
-            <a href="{{ route('superadmin.export-database') }}" class="sa-action-btn">
+            <button type="button" class="sa-action-btn" id="sa-dash-export-toggle" aria-expanded="false">
                 <div class="sa-action-icon" style="background: var(--sa-green-l);">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
@@ -297,9 +331,44 @@
                     </svg>
                 </div>
                 <span class="sa-action-label">Export Database SQL</span>
+            </button>
+            <a href="{{ route('superadmin.migration') }}" class="sa-action-btn">
+                <div class="sa-action-icon" style="background: var(--sa-amber-l);">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#D97706" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <ellipse cx="12" cy="5" rx="9" ry="3"/>
+                        <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/>
+                        <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
+                    </svg>
+                </div>
+                <span class="sa-action-label">Migrasi Data</span>
             </a>
+            <div class="sa-export-submenu" id="sa-dash-export-menu">
+                <a href="{{ route('superadmin.export-database', ['type' => 'full']) }}" class="sa-export-option">
+                    <span>Seluruh Database</span>
+                    <span class="sa-export-option-sub">Structure + Data</span>
+                </a>
+                <a href="{{ route('superadmin.export-database', ['type' => 'structure']) }}" class="sa-export-option">
+                    <span>Structure Saja</span>
+                    <span class="sa-export-option-sub">Skema Tabel (DDL)</span>
+                </a>
+                <a href="{{ route('superadmin.export-database', ['type' => 'data']) }}" class="sa-export-option">
+                    <span>Data Saja</span>
+                    <span class="sa-export-option-sub">Isi Baris (INSERT)</span>
+                </a>
+            </div>
         </div>
     </div>
 
 </div>
 @endsection
+
+@push('scripts')
+<script>
+document.getElementById('sa-dash-export-toggle')?.addEventListener('click', function() {
+    const menu = document.getElementById('sa-dash-export-menu');
+    if (!menu) return;
+    const isOpen = menu.classList.toggle('open');
+    this.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+});
+</script>
+@endpush

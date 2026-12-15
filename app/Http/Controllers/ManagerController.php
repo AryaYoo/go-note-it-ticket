@@ -6,7 +6,7 @@ use Illuminate\Http\Request;
 
 class ManagerController extends Controller
 {
-    public function dashboard()
+    public function dashboard(Request $request)
     {
         $companyId = auth()->user()->company_id;
 
@@ -28,9 +28,312 @@ class ManagerController extends Controller
             ->groupBy('kategori')
             ->get();
 
+        $deviceSource       = trim((string) $request->query('device_source', ''));
+        $deviceType         = trim((string) $request->query('device_type', ''));
+        $rawStoreParam      = trim((string) $request->query('device_store', ''));
+        $deviceStoreId      = null;
+        if ($rawStoreParam !== '') {
+            if (str_starts_with($rawStoreParam, 'store:')) {
+                $deviceStoreId = (int) substr($rawStoreParam, 6) ?: null;
+            } elseif (ctype_digit($rawStoreParam)) {
+                $deviceStoreId = (int) $rawStoreParam ?: null;
+            }
+        }
+        $deviceTicketStatus = trim((string) $request->query('device_ticket_status', ''));
+        $deviceSearch       = trim((string) $request->query('device_search', ''));
+
+        if (!in_array($deviceSource, ['', 'asset', 'non_asset'], true)) {
+            $deviceSource = '';
+        }
+
+        if (!in_array($deviceTicketStatus, ['', 'active', 'closed'], true)) {
+            $deviceTicketStatus = '';
+        }
+
+        $ticketStatusConstraint = function ($q) use ($deviceTicketStatus) {
+            if ($deviceTicketStatus === 'active') {
+                $q->whereNotIn('tickets.status', ['Closed', 'Selesai']);
+            } elseif ($deviceTicketStatus === 'closed') {
+                $q->whereIn('tickets.status', ['Closed', 'Selesai']);
+            }
+        };
+
+        $masterStores = \App\Models\Store::orderBy('name')->get(['id', 'name', 'branch']);
+        $storeMatcher = new \App\Services\StoreNameMatcher($masterStores);
+
+        // Non-aset (tiket langsung): hanya tiket yang menyebut nama toko dari Master Data Stores
+        $matchedNonAssetTickets = \App\Models\Ticket::doesntHave('devices')
+            ->select(
+                'tickets.id',
+                'tickets.nomor_tiket',
+                'tickets.kategori',
+                'tickets.divisi_toko',
+                'tickets.store_id',
+                'tickets.status',
+                'tickets.prioritas',
+                'tickets.tanggal_kejadian',
+                'tickets.deskripsi_kendala',
+                'tickets.dampak_operasional',
+                'tickets.catatan'
+            )
+            ->latest('tickets.tanggal_kejadian')
+            ->latest('tickets.id')
+            ->get()
+            ->map(function ($ticket) use ($storeMatcher) {
+                $ticket->matched_stores = $storeMatcher->matchTicket($ticket);
+                return $ticket;
+            })
+            ->filter(fn($ticket) => $ticket->matched_stores->isNotEmpty())
+            ->values();
+
+        $allNonAssetGroups = $this->groupNonAssetTicketsByStore($matchedNonAssetTickets);
+        $totalNonAssetGroups = $allNonAssetGroups->count();
+        $nonAssetStoreIds = $matchedNonAssetTickets
+            ->flatMap(fn($t) => $t->matched_stores->pluck('id'))
+            ->unique()
+            ->values();
+        $nonAssetTypes = $matchedNonAssetTickets
+            ->pluck('kategori')
+            ->map(fn($k) => trim((string) ($k ?: 'Lainnya')))
+            ->unique()
+            ->values();
+
+        $assetItems = ($deviceSource === '' || $deviceSource === 'asset')
+            ? $this->buildAssetProblemItems($ticketStatusConstraint, $deviceType, $deviceStoreId, $deviceSearch)
+            : collect();
+
+        $nonAssetItems = ($deviceSource === '' || $deviceSource === 'non_asset')
+            ? $this->buildNonAssetProblemItems($matchedNonAssetTickets, $deviceTicketStatus, $deviceType, $deviceStoreId, $deviceSearch)
+            : collect();
+
+        $combinedItems = $assetItems->concat($nonAssetItems)
+            ->sortByDesc('tickets_count')
+            ->values();
+
+        $totalFilteredAffectedDevices = $combinedItems->count();
+        $totalFilteredAssetCount      = $assetItems->count();
+        $totalFilteredNonAssetCount   = $nonAssetItems->count();
+
+        $topProblematicDevices = $combinedItems->take(15)->values();
+
+        $totalAffectedAssets  = \App\Models\Device::has('store')->has('tickets')->count();
+        $totalAffectedDevices = $totalAffectedAssets + $totalNonAssetGroups;
+
+        $assetTypes = \App\Models\Device::has('store')
+            ->has('tickets')
+            ->select('type')
+            ->distinct()
+            ->pluck('type');
+        $deviceTypes = $assetTypes->merge($nonAssetTypes)
+            ->map(fn($t) => trim((string) $t))
+            ->filter()
+            ->unique()
+            ->sort()
+            ->values();
+
+        $assetStoreIds = \App\Models\Device::has('store')
+            ->has('tickets')
+            ->select('store_id')
+            ->distinct()
+            ->pluck('store_id');
+        $usedStoreIds = $assetStoreIds->merge($nonAssetStoreIds)->unique()->all();
+        $deviceStores = $masterStores->whereIn('id', $usedStoreIds)->values();
+
         return view('manager.dashboard', compact(
-            'totalTickets', 'openTickets', 'inProgressTickets', 'resolvedTickets', 'closedTickets', 'ticketsByDivisi', 'ticketsByStatus', 'ticketsByCategory'
+            'totalTickets',
+            'openTickets',
+            'inProgressTickets',
+            'resolvedTickets',
+            'closedTickets',
+            'ticketsByDivisi',
+            'ticketsByStatus',
+            'ticketsByCategory',
+            'topProblematicDevices',
+            'totalAffectedDevices',
+            'totalAffectedAssets',
+            'totalNonAssetGroups',
+            'totalFilteredAffectedDevices',
+            'totalFilteredAssetCount',
+            'totalFilteredNonAssetCount',
+            'deviceTypes',
+            'deviceStores',
+            'deviceSource',
+            'deviceType',
+            'deviceStoreId',
+            'deviceTicketStatus',
+            'deviceSearch'
         ));
+    }
+
+    private function buildAssetProblemItems(\Closure $ticketStatusConstraint, string $deviceType, ?int $deviceStoreId, string $deviceSearch)
+    {
+        $query = \App\Models\Device::with([
+                'store',
+                'tickets' => function ($q) use ($ticketStatusConstraint) {
+                    $q->select(
+                        'tickets.id',
+                        'tickets.nomor_tiket',
+                        'tickets.status',
+                        'tickets.prioritas',
+                        'tickets.tanggal_kejadian',
+                        'tickets.deskripsi_kendala'
+                    );
+                    $ticketStatusConstraint($q);
+                    $q->latest('tickets.tanggal_kejadian')
+                      ->latest('tickets.id');
+                },
+            ])
+            ->has('store')
+            ->whereHas('tickets', $ticketStatusConstraint)
+            ->withCount(['tickets' => $ticketStatusConstraint]);
+
+        if ($deviceType !== '') {
+            $query->where('devices.type', $deviceType);
+        }
+
+        if ($deviceStoreId) {
+            $query->where('devices.store_id', $deviceStoreId);
+        }
+
+        if ($deviceSearch !== '') {
+            $query->where(function ($q) use ($deviceSearch, $ticketStatusConstraint) {
+                $q->where('devices.alias', 'like', "%{$deviceSearch}%")
+                  ->orWhere('devices.model', 'like', "%{$deviceSearch}%")
+                  ->orWhere('devices.serial_number', 'like', "%{$deviceSearch}%")
+                  ->orWhere('devices.type', 'like', "%{$deviceSearch}%")
+                  ->orWhereHas('store', function ($sq) use ($deviceSearch) {
+                      $sq->where('stores.name', 'like', "%{$deviceSearch}%")
+                         ->orWhere('stores.branch', 'like', "%{$deviceSearch}%");
+                  })
+                  ->orWhereHas('tickets', function ($tq) use ($deviceSearch, $ticketStatusConstraint) {
+                      $ticketStatusConstraint($tq);
+                      $tq->where('tickets.nomor_tiket', 'like', "%{$deviceSearch}%");
+                  });
+            });
+        }
+
+        return $query->get()->map(function ($device) {
+            $storeName = $device->store?->name;
+            $shortName = $device->alias ?: $device->type;
+            return (object) [
+                'key'              => 'asset-' . $device->id,
+                'source_type'      => 'asset',
+                'type'             => $device->type,
+                'type_badge_class' => $device->type_badge_class,
+                'name'             => $device->display_name,
+                'serial_number'    => $device->serial_number,
+                'location'         => $device->store?->display_name ?? '-',
+                'chart_label'      => $storeName ? "{$shortName} ({$storeName})" : $shortName,
+                'tickets_count'    => (int) $device->tickets_count,
+                'tickets'          => $device->tickets,
+            ];
+        });
+    }
+
+    private function buildNonAssetProblemItems(
+        \Illuminate\Support\Collection $matchedTickets,
+        string $deviceTicketStatus,
+        string $deviceType,
+        ?int $deviceStoreId,
+        string $deviceSearch
+    ) {
+        $filtered = $matchedTickets->filter(function ($ticket) use ($deviceTicketStatus, $deviceType) {
+            if ($deviceTicketStatus === 'active' && in_array($ticket->status, ['Closed', 'Selesai'], true)) {
+                return false;
+            }
+            if ($deviceTicketStatus === 'closed' && !in_array($ticket->status, ['Closed', 'Selesai'], true)) {
+                return false;
+            }
+            if ($deviceType !== '' && trim((string) ($ticket->kategori ?: 'Lainnya')) !== $deviceType) {
+                return false;
+            }
+            return true;
+        });
+
+        return $this->groupNonAssetTicketsByStore($filtered, $deviceStoreId, $deviceSearch);
+    }
+
+    private function groupNonAssetTicketsByStore(
+        \Illuminate\Support\Collection $tickets,
+        ?int $onlyStoreId = null,
+        string $deviceSearch = ''
+    ) {
+        $searchLower = strtolower(trim($deviceSearch));
+        $grouped = [];
+
+        foreach ($tickets as $ticket) {
+            $kat = trim((string) ($ticket->kategori ?: 'Lainnya'));
+
+            foreach ($ticket->matched_stores as $store) {
+                if ($onlyStoreId && (int) $store->id !== $onlyStoreId) {
+                    continue;
+                }
+
+                if ($searchLower !== '') {
+                    $haystack = strtolower(implode(' ', [
+                        $kat,
+                        $store->name ?? '',
+                        $store->branch ?? '',
+                        $store->display_name ?? '',
+                        $ticket->nomor_tiket ?? '',
+                        $ticket->deskripsi_kendala ?? '',
+                    ]));
+                    if (!str_contains($haystack, $searchLower)) {
+                        continue;
+                    }
+                }
+
+                $groupKey = $kat . '||' . $store->id;
+                if (!isset($grouped[$groupKey])) {
+                    $grouped[$groupKey] = [
+                        'kategori' => $kat,
+                        'store'    => $store,
+                        'tickets'  => collect(),
+                    ];
+                }
+                $grouped[$groupKey]['tickets']->push($ticket);
+            }
+        }
+
+        return collect($grouped)->map(function ($entry) {
+            $kat = $entry['kategori'];
+            $store = $entry['store'];
+            $storeDisplay = $store->display_name;
+            $uniqueTickets = $entry['tickets']->unique('id')->values();
+
+            return (object) [
+                'key'              => 'non-asset-' . md5($kat . '|' . $store->id),
+                'source_type'      => 'non_asset',
+                'type'             => $kat,
+                'type_badge_class' => $this->resolveCategoryBadgeClass($kat),
+                'name'             => "{$kat} — {$storeDisplay}",
+                'serial_number'    => null,
+                'location'         => $storeDisplay,
+                'chart_label'      => "{$kat} ({$store->name}) [Non-Aset]",
+                'tickets_count'    => $uniqueTickets->count(),
+                'tickets'          => $uniqueTickets,
+            ];
+        })->values();
+    }
+
+    private function resolveCategoryBadgeClass(string $category): string
+    {
+        return match (strtolower(trim($category))) {
+            'nvr'           => 'badge-type-nvr',
+            'cctv'          => 'badge-type-cctv',
+            'dvr'           => 'badge-type-dvr',
+            'camera'        => 'badge-type-camera',
+            'router'        => 'badge-type-router',
+            'modem'         => 'badge-type-modem',
+            'pos'           => 'badge-type-pos',
+            'laptop'        => 'badge-type-laptop',
+            'printer', 'print thermal' => 'badge-type-printer',
+            'scanner'       => 'badge-type-scanner',
+            'akun'          => 'badge-akun',
+            'email'         => 'badge-email',
+            'device'        => 'badge-device',
+            default         => 'badge-type-default',
+        };
     }
 
     public function users()

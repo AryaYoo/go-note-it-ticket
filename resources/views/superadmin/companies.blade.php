@@ -155,14 +155,31 @@
         <div class="sa-page-sub">Daftarkan perusahaan baru, konfigurasikan API Key AI, dan pantau aktivitasnya.</div>
     </div>
     <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-        <a href="{{ route('superadmin.export-database') }}" class="btn-sa-outline" style="padding: 9px 16px; border-radius: 8px; border: 1.5px solid var(--border); background: #fff; color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 7px; text-decoration: none; transition: all .15s; box-shadow: 0 1px 2px rgba(0,0,0,0.05);">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                <polyline points="7 10 12 15 17 10"/>
-                <line x1="12" y1="15" x2="12" y2="3"/>
-            </svg>
-            Export Semua Data SQL
-        </a>
+        <div class="sa-export-dropdown" id="sa-companies-export-dropdown" style="position: relative;">
+            <button type="button" id="sa-companies-export-toggle" class="btn-sa-outline" aria-expanded="false" style="padding: 9px 16px; border-radius: 8px; border: 1.5px solid var(--border); background: #fff; color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 7px; transition: all .15s; box-shadow: 0 1px 2px rgba(0,0,0,0.05);">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="7 10 12 15 17 10"/>
+                    <line x1="12" y1="15" x2="12" y2="3"/>
+                </svg>
+                Export SQL
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div id="sa-companies-export-menu" style="display: none; position: absolute; right: 0; top: calc(100% + 6px); min-width: 220px; background: #fff; border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); padding: 6px; z-index: 50;">
+                <a href="{{ route('superadmin.export-database', ['type' => 'full']) }}" style="display: flex; flex-direction: column; padding: 8px 12px; border-radius: 7px; text-decoration: none; color: var(--text); font-size: 13px; font-weight: 600;" onmouseover="this.style.background='#F3F4F6'" onmouseout="this.style.background='transparent'">
+                    <span>Eksport Seluruh Database</span>
+                    <span style="font-size: 11px; font-weight: 400; color: var(--muted);">Structure + seluruh data tabel</span>
+                </a>
+                <a href="{{ route('superadmin.export-database', ['type' => 'structure']) }}" style="display: flex; flex-direction: column; padding: 8px 12px; border-radius: 7px; text-decoration: none; color: var(--text); font-size: 13px; font-weight: 600;" onmouseover="this.style.background='#F3F4F6'" onmouseout="this.style.background='transparent'">
+                    <span>Eksport Structure Saja</span>
+                    <span style="font-size: 11px; font-weight: 400; color: var(--muted);">Skema tabel, index &amp; relasi (DDL)</span>
+                </a>
+                <a href="{{ route('superadmin.export-database', ['type' => 'data']) }}" style="display: flex; flex-direction: column; padding: 8px 12px; border-radius: 7px; text-decoration: none; color: var(--text); font-size: 13px; font-weight: 600;" onmouseover="this.style.background='#F3F4F6'" onmouseout="this.style.background='transparent'">
+                    <span>Export Data Saja</span>
+                    <span style="font-size: 11px; font-weight: 400; color: var(--muted);">Hanya isi baris tabel (INSERT)</span>
+                </a>
+            </div>
+        </div>
         <button onclick="document.getElementById('addCompanyModal').classList.add('open')" class="btn-sa-primary">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
@@ -475,5 +492,26 @@ document.querySelectorAll('.modal-overlay').forEach(function(overlay) {
         mousedownOnBackdrop = false;
     });
 });
+
+(function() {
+    const toggleBtn = document.getElementById('sa-companies-export-toggle');
+    const menu = document.getElementById('sa-companies-export-menu');
+    const wrap = document.getElementById('sa-companies-export-dropdown');
+    if (!toggleBtn || !menu || !wrap) return;
+
+    toggleBtn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        const isOpen = menu.style.display === 'block';
+        menu.style.display = isOpen ? 'none' : 'block';
+        toggleBtn.setAttribute('aria-expanded', isOpen ? 'false' : 'true');
+    });
+
+    document.addEventListener('click', function(e) {
+        if (!wrap.contains(e.target)) {
+            menu.style.display = 'none';
+            toggleBtn.setAttribute('aria-expanded', 'false');
+        }
+    });
+})();
 </script>
 @endpush

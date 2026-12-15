@@ -263,6 +263,70 @@ body.sidebar-collapsed .user-avatar {
     stroke: #1E40AF;
 }
 
+/* --- Sidebar Submenu (e.g. Export SQL) --- */
+.nav-submenu-toggle {
+    width: 100%;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    text-align: left;
+    font-family: inherit;
+}
+
+.nav-submenu-toggle .nav-chevron {
+    margin-left: auto;
+    transition: transform 0.2s ease;
+    flex-shrink: 0;
+}
+
+.sidebar-submenu-wrap.open .nav-chevron {
+    transform: rotate(180deg);
+}
+
+.sidebar-submenu {
+    display: none;
+    flex-direction: column;
+    gap: 2px;
+    margin: 2px 0 4px 12px;
+    padding-left: 10px;
+    border-left: 1.5px solid rgba(255, 255, 255, 0.25);
+}
+
+.sidebar-submenu-wrap.open .sidebar-submenu {
+    display: flex;
+}
+
+.sidebar-submenu-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    color: rgba(224, 231, 255, 0.9);
+    text-decoration: none;
+    font-size: 12px;
+    font-weight: 500;
+    transition: background 150ms ease, color 150ms ease;
+}
+
+.sidebar-submenu-item:hover {
+    background: rgba(255, 255, 255, 0.16);
+    color: #FFFFFF;
+}
+
+.sidebar-submenu-item .submenu-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.65);
+    flex-shrink: 0;
+}
+
+body.sidebar-collapsed .sidebar-submenu,
+body.sidebar-collapsed .nav-chevron {
+    display: none !important;
+}
+
 .sidebar-section-label {
     font-size: 10px;
     font-weight: 700;
@@ -1497,6 +1561,12 @@ body.sidebar-collapsed .main-content {
     body.sidebar-collapsed .logout-form,
     body.sidebar-collapsed .btn-logout {
         display: block !important;
+    }
+    body.sidebar-collapsed .nav-chevron {
+        display: block !important;
+    }
+    body.sidebar-collapsed .sidebar-submenu-wrap.open .sidebar-submenu {
+        display: flex !important;
     }
     body.sidebar-collapsed .sidebar-user {
         padding: 12px 16px !important;
