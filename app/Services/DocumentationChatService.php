@@ -410,29 +410,31 @@ PROMPT;
     /**
      * Ambil ringkasan statistik penggunaan kuota Gemini Dokumentasi untuk dashboard settings.
      */
-    public static function getUsageStats(): array
+    public static function getUsageStats(?\App\Models\Company $company = null): array
     {
-        $today  = now()->toDateString();
-        $apiKey = GeminiKeyService::getKeyForCompany(auth()->user()?->company, 'documentation');
-        $hasKey = !empty(trim($apiKey));
+        $today     = now()->toDateString();
+        $targetCo  = $company ?? auth()->user()?->company;
+        $companyId = $targetCo?->id;
+        $apiKey    = GeminiKeyService::getKeyForCompany($targetCo, 'documentation');
+        $hasKey    = !empty(trim($apiKey));
 
         $dailyLimit   = 1500; // 1500 request/hari (Gemini Free Tier)
-        $usedRequests = (int) Setting::get("doc_gemini_req_{$today}", 0);
-        $usedTokens   = (int) Setting::get("doc_gemini_tok_{$today}", 0);
+        $usedRequests = (int) Setting::get("doc_gemini_req_{$today}", 0, $companyId);
+        $usedTokens   = (int) Setting::get("doc_gemini_tok_{$today}", 0, $companyId);
         $remaining    = max(0, $dailyLimit - $usedRequests);
         $percent      = min(100, (int) round(($usedRequests / $dailyLimit) * 100));
 
         return [
-            'model'              => config('services.gemini.dokumentasi.model', 'gemini-2.0-flash'),
+            'model'              => GeminiKeyService::getModelForCompany($targetCo, 'documentation'),
             'daily_limit'        => $dailyLimit,
             'used_requests'      => $usedRequests,
             'remaining_requests' => $remaining,
             'used_tokens'        => $usedTokens,
             'percentage'         => $percent,
             'has_api_key'        => $hasKey,
-            'last_used'          => Setting::get('doc_gemini_last_used'),
-            'last_error'         => Setting::get('doc_gemini_last_error'),
-            'last_error_time'    => Setting::get('doc_gemini_last_error_time'),
+            'last_used'          => Setting::get('doc_gemini_last_used', null, $companyId),
+            'last_error'         => Setting::get('doc_gemini_last_error', null, $companyId),
+            'last_error_time'    => Setting::get('doc_gemini_last_error_time', null, $companyId),
         ];
     }
 

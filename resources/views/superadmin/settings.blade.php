@@ -1,11 +1,11 @@
 @extends('layouts.app')
-@section('title', 'Pengaturan Sistem')
+@section('title', 'Super Admin — Pengaturan Sistem')
 @section('page-title', 'Pengaturan Sistem')
 
 @push('head')
 <style>
     .settings-container {
-        max-width: 800px;
+        max-width: 820px;
     }
     .settings-card {
         background: #fff;
@@ -131,10 +131,10 @@
         box-shadow: 0 1px 3px rgba(0,0,0,0.2);
     }
     input:checked + .slider {
-        background-color: var(--primary);
+        background-color: #7C3AED;
     }
     input:focus + .slider {
-        box-shadow: 0 0 1px var(--primary);
+        box-shadow: 0 0 1px #7C3AED;
     }
     input:checked + .slider:before {
         transform: translateX(22px);
@@ -180,6 +180,19 @@
         opacity: 0.35;
         filter: grayscale(1);
     }
+
+    .quota-company-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+        padding: 12px 16px;
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        margin-bottom: 16px;
+    }
 </style>
 @endpush
 
@@ -188,7 +201,7 @@
     <div class="page-header" style="margin-bottom: 20px;">
         <div>
             <h1 style="font-size: 20px; font-weight: 700; color: var(--text);">Pengaturan Sistem</h1>
-            <div class="page-header-sub">Konfigurasi preferensi sistem dan visibilitas tampilan login</div>
+            <div class="page-header-sub">Konfigurasi visibilitas halaman login global dan pemantauan kuota Gemini AI</div>
         </div>
     </div>
 
@@ -196,7 +209,7 @@
     <div class="settings-card" id="card-settings-login" data-card-id="settings-login">
         <div class="settings-card-header" style="display: flex; align-items: center; justify-content: space-between; gap: 16px;" onclick="toggleCardCollapse('card-settings-login', event)">
             <div style="flex: 1; min-width: 0;">
-                <div class="settings-card-title">Tampilan & Aksesibilitas Login</div>
+                <div class="settings-card-title">Tampilan &amp; Aksesibilitas Login</div>
                 <div class="settings-card-desc">Atur elemen yang tampil untuk pengguna umum saat membuka form autentikasi</div>
             </div>
             <div style="display: flex; align-items: center; gap: 10px; flex-shrink: 0;">
@@ -209,14 +222,14 @@
         </div>
 
         <div class="settings-card-body">
-            <form id="settings-form" action="{{ route('manager.settings.update') }}" method="POST">
+            <form id="settings-form" action="{{ route('superadmin.settings.update') }}" method="POST">
                 @csrf
-                
+
                 <div class="settings-item">
                     <div class="settings-info">
                         <div class="settings-label">Tampilkan Info Akun Demo</div>
                         <div class="settings-subtext">
-                            Menampilkan informasi bantuan kredensial default demo (<em>Staff IT</em>, <em>Manager IT</em> & <em>Super Admin</em>) di bawah tombol masuk pada halaman login.
+                            Menampilkan informasi bantuan kredensial default demo (<em>Staff IT</em>, <em>Manager IT</em> &amp; <em>Super Admin</em>) di bawah tombol masuk pada halaman login.
                         </div>
                     </div>
                     <div>
@@ -255,7 +268,7 @@
                                 </div>
                             </div>
                             <div style="margin-top:6px;font-size:10px;color:#94A3B8;text-align:center;">
-                                Tersedia juga alias: <em>staff@gonote.id</em> & <em>admin@hsitoperasional.com</em>
+                                Tersedia juga alias: <em>staff@gonote.id</em> &amp; <em>admin@hsitoperasional.com</em>
                             </div>
                         </div>
                     </div>
@@ -264,12 +277,30 @@
         </div>
     </div>
 
+    {{-- Filter Perusahaan untuk Pemantauan Kuota Gemini --}}
+    <form method="GET" action="{{ route('superadmin.settings') }}" class="quota-company-bar">
+        <div>
+            <div style="font-size: 13px; font-weight: 600; color: var(--text);">Pemantauan Kuota Gemini AI per Perusahaan</div>
+            <div style="font-size: 11.5px; color: var(--muted);">Pilih perusahaan untuk melihat penggunaan request &amp; token hari ini</div>
+        </div>
+        <select name="company_id" class="form-input" style="width: auto; min-width: 220px; padding: 7px 10px; font-size: 12.5px;" onchange="this.form.submit()">
+            @foreach($companies as $c)
+                <option value="{{ $c->id }}" {{ $selectedCompany && $selectedCompany->id === $c->id ? 'selected' : '' }}>
+                    {{ $c->name }}
+                </option>
+            @endforeach
+            <option value="global" {{ !$selectedCompany ? 'selected' : '' }}>Global (Default Sistem)</option>
+        </select>
+    </form>
+
     <!-- Card 2: Kuota Gemini AI - Analisis Tiket -->
     <div class="settings-card" id="card-gemini-tiket" data-card-id="gemini-tiket">
         <div class="settings-card-header" style="display: flex; align-items: center; justify-content: space-between; gap: 16px;" onclick="toggleCardCollapse('card-gemini-tiket', event)">
             <div style="flex: 1; min-width: 0;">
                 <div class="settings-card-title">Pemantauan Kuota Gemini AI (Analisis Tiket)</div>
-                <div class="settings-card-desc">Estimasi penggunaan request & token harian untuk analisis pesan WhatsApp & rekomendasi (Google Free Tier)</div>
+                <div class="settings-card-desc">
+                    Estimasi penggunaan request &amp; token harian — <strong>{{ $selectedCompany ? $selectedCompany->name : 'Global (Default)' }}</strong>
+                </div>
             </div>
             <div style="display: flex; align-items: center; gap: 10px; flex-shrink: 0;">
                 @if(!$geminiStats['has_api_key'])
@@ -291,7 +322,6 @@
 
         <div class="settings-card-body">
             <div style="padding: 20px 22px;">
-                <!-- 4 Metrik Sederhana -->
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 14px; margin-bottom: 18px;">
                     <div style="background: #F9FAFB; border: 1px solid var(--border); border-radius: 6px; padding: 12px 14px;">
                         <div style="font-size: 11px; color: var(--muted); margin-bottom: 4px; font-weight: 500;">Request Hari Ini</div>
@@ -322,7 +352,6 @@
                     </div>
                 </div>
 
-                <!-- Progress Bar -->
                 <div style="margin-bottom: 14px;">
                     <div style="display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-bottom: 5px;">
                         <span>Beban Kuota Harian</span>
@@ -333,15 +362,17 @@
                     </div>
                 </div>
 
-                <!-- Footer Keterangan & Aksi -->
                 <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; font-size: 11.5px; color: var(--muted); border-top: 1px solid #F3F4F6; padding-top: 12px;">
                     <div>
                         ℹ️ Kuota harian akun gratis di-reset otomatis setiap pukul 07:00 WIB.
                     </div>
                     <div style="display: flex; align-items: center; gap: 14px;">
-                        <form action="{{ route('manager.settings.reset-gemini') }}" method="POST" onsubmit="return confirm('Reset statistik kuota analisis tiket hari ini?')">
+                        <form action="{{ route('superadmin.settings.reset-gemini') }}" method="POST" onsubmit="return confirm('Reset statistik kuota analisis tiket hari ini?')">
                             @csrf
                             <input type="hidden" name="type" value="tiket">
+                            @if($selectedCompany)
+                                <input type="hidden" name="company_id" value="{{ $selectedCompany->id }}">
+                            @endif
                             <button type="submit" style="background: none; border: none; color: var(--muted); text-decoration: underline; font-size: 11px; cursor: pointer; padding: 0;">Reset Hitungan</button>
                         </form>
                         <a href="https://ai.dev/rate-limit" target="_blank" rel="noopener noreferrer" style="color: #2563EB; text-decoration: none; font-weight: 500;">
@@ -358,7 +389,9 @@
         <div class="settings-card-header" style="display: flex; align-items: center; justify-content: space-between; gap: 16px;" onclick="toggleCardCollapse('card-gemini-doc', event)">
             <div style="flex: 1; min-width: 0;">
                 <div class="settings-card-title">Pemantauan Kuota Gemini AI (Chat Dokumentasi)</div>
-                <div class="settings-card-desc">Estimasi penggunaan request & token harian untuk asisten pencarian & tanya-jawab tiket (Google Free Tier)</div>
+                <div class="settings-card-desc">
+                    Estimasi penggunaan request &amp; token harian — <strong>{{ $selectedCompany ? $selectedCompany->name : 'Global (Default)' }}</strong>
+                </div>
             </div>
             <div style="display: flex; align-items: center; gap: 10px; flex-shrink: 0;">
                 @if(!$docGeminiStats['has_api_key'])
@@ -380,7 +413,6 @@
 
         <div class="settings-card-body">
             <div style="padding: 20px 22px;">
-                <!-- 4 Metrik Sederhana -->
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 14px; margin-bottom: 18px;">
                     <div style="background: #F9FAFB; border: 1px solid var(--border); border-radius: 6px; padding: 12px 14px;">
                         <div style="font-size: 11px; color: var(--muted); margin-bottom: 4px; font-weight: 500;">Request Hari Ini</div>
@@ -411,7 +443,6 @@
                     </div>
                 </div>
 
-                <!-- Progress Bar -->
                 <div style="margin-bottom: 14px;">
                     <div style="display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-bottom: 5px;">
                         <span>Beban Kuota Harian</span>
@@ -422,15 +453,17 @@
                     </div>
                 </div>
 
-                <!-- Footer Keterangan & Aksi -->
                 <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; font-size: 11.5px; color: var(--muted); border-top: 1px solid #F3F4F6; padding-top: 12px;">
                     <div>
                         ℹ️ Kuota harian akun gratis di-reset otomatis setiap pukul 07:00 WIB.
                     </div>
                     <div style="display: flex; align-items: center; gap: 14px;">
-                        <form action="{{ route('manager.settings.reset-gemini') }}" method="POST" onsubmit="return confirm('Reset statistik kuota chat dokumentasi hari ini?')">
+                        <form action="{{ route('superadmin.settings.reset-gemini') }}" method="POST" onsubmit="return confirm('Reset statistik kuota chat dokumentasi hari ini?')">
                             @csrf
                             <input type="hidden" name="type" value="documentation">
+                            @if($selectedCompany)
+                                <input type="hidden" name="company_id" value="{{ $selectedCompany->id }}">
+                            @endif
                             <button type="submit" style="background: none; border: none; color: var(--muted); text-decoration: underline; font-size: 11px; cursor: pointer; padding: 0;">Reset Hitungan</button>
                         </form>
                         <a href="https://ai.dev/rate-limit" target="_blank" rel="noopener noreferrer" style="color: #2563EB; text-decoration: none; font-weight: 500;">
@@ -451,7 +484,6 @@ function handleToggle(checkbox) {
     const previewCard = document.getElementById('demo-preview-card');
     const previewStatus = document.getElementById('preview-status');
 
-    // Update preview appearance immediately
     if (isChecked) {
         previewCard.classList.remove('hidden-state');
         previewStatus.textContent = '● Aktif (Tampil di Login)';
@@ -462,14 +494,13 @@ function handleToggle(checkbox) {
         previewStatus.style.color = 'var(--danger)';
     }
 
-    // Auto-save via AJAX Fetch
     const formData = new FormData();
     formData.append('_token', '{{ csrf_token() }}');
     if (isChecked) {
         formData.append('show_demo_credentials', '1');
     }
 
-    fetch('{{ route('manager.settings.update') }}', {
+    fetch('{{ route('superadmin.settings.update') }}', {
         method: 'POST',
         headers: {
             'X-Requested-With': 'XMLHttpRequest',
@@ -492,14 +523,12 @@ function handleToggle(checkbox) {
     })
     .catch(err => {
         console.error('Save failed:', err);
-        // Fallback: submit form normally if fetch fails
         document.getElementById('settings-form').submit();
     });
 }
 
 function toggleCardCollapse(cardId, e) {
     if (e) {
-        // Jangan toggle jika user mengklik elemen interaktif lain di dalam header (jika ada)
         if (e.target.closest('a') || e.target.closest('input') || e.target.closest('select') || (e.target.closest('button') && !e.target.closest('.card-collapse-btn'))) {
             return;
         }
@@ -515,7 +544,6 @@ function toggleCardCollapse(cardId, e) {
     } catch (err) {}
 }
 
-// Pulihkan preferensi minimize setiap card dari localStorage
 document.addEventListener('DOMContentLoaded', function() {
     ['settings-login', 'gemini-tiket', 'gemini-doc'].forEach(cardId => {
         try {

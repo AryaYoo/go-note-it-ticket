@@ -101,6 +101,11 @@ Route::middleware('auth')->group(function () {
         Route::post('/managers', [\App\Http\Controllers\SuperAdminController::class, 'storeManager'])->name('managers.store');
         Route::delete('/managers/{user}', [\App\Http\Controllers\SuperAdminController::class, 'destroyManager'])->name('managers.destroy');
         Route::post('/managers/{user}/assign-staff', [\App\Http\Controllers\SuperAdminController::class, 'assignStaff'])->name('managers.assign-staff');
+
+        // Pengaturan Sistem (Settings)
+        Route::get('/settings', [\App\Http\Controllers\SuperAdminController::class, 'settings'])->name('settings');
+        Route::post('/settings', [\App\Http\Controllers\SuperAdminController::class, 'updateSettings'])->name('settings.update');
+        Route::post('/settings/reset-gemini', [\App\Http\Controllers\SuperAdminController::class, 'resetGeminiQuota'])->name('settings.reset-gemini');
     });
 
     // Manager Routes
@@ -117,10 +122,6 @@ Route::middleware('auth')->group(function () {
 
         Route::get('/ticket-settings', [\App\Http\Controllers\ManagerController::class, 'ticketSettings'])->name('ticket-settings');
         Route::post('/ticket-settings', [\App\Http\Controllers\ManagerController::class, 'updateTicketSettings'])->name('ticket-settings.update');
-
-        Route::get('/settings', [\App\Http\Controllers\ManagerController::class, 'settings'])->name('settings');
-        Route::post('/settings', [\App\Http\Controllers\ManagerController::class, 'updateSettings'])->name('settings.update');
-        Route::post('/settings/reset-gemini', [\App\Http\Controllers\ManagerController::class, 'resetGeminiQuota'])->name('settings.reset-gemini');
     });
 
     // Profile (Breeze)

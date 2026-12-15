@@ -917,4 +917,89 @@ class SuperAdminController extends Controller
         }
         return ($backslashes % 2) === 1;
     }
+
+    // -------------------------------------------------------------------------
+    // Pengaturan Sistem (Settings)
+    // -------------------------------------------------------------------------
+
+    public function settings(Request $request)
+    {
+        if (!auth()->user()->isSuperAdmin()) {
+            abort(403, 'Akses ditolak. Fitur ini hanya untuk Super Admin.');
+        }
+
+        $showDemoCredentials = \App\Models\Setting::isTrue('show_demo_credentials', true, null);
+        $companies = Company::orderBy('name')->get();
+
+        $selectedCompanyId = null;
+        if ($request->filled('company_id') && $request->query('company_id') !== 'global') {
+            $selectedCompanyId = (int) $request->query('company_id');
+        } elseif (!$request->has('company_id')) {
+            $selectedCompanyId = $companies->first()?->id;
+        }
+
+        $selectedCompany = $selectedCompanyId ? $companies->firstWhere('id', $selectedCompanyId) : null;
+        $geminiStats     = \App\Services\GeminiService::getUsageStats($selectedCompany);
+        $docGeminiStats  = \App\Services\DocumentationChatService::getUsageStats($selectedCompany);
+
+        return view('superadmin.settings', compact(
+            'showDemoCredentials',
+            'companies',
+            'selectedCompany',
+            'geminiStats',
+            'docGeminiStats'
+        ));
+    }
+
+    public function updateSettings(Request $request)
+    {
+        if (!auth()->user()->isSuperAdmin()) {
+            abort(403, 'Akses ditolak. Fitur ini hanya untuk Super Admin.');
+        }
+
+        $showDemo = $request->boolean('show_demo_credentials') ? '1' : '0';
+        \App\Models\Setting::where('key', 'show_demo_credentials')->whereNotNull('company_id')->delete();
+        \App\Models\Setting::set('show_demo_credentials', $showDemo, null);
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success'               => true,
+                'show_demo_credentials' => $showDemo === '1',
+                'message'               => $showDemo === '1'
+                    ? 'Akun demo kini ditampilkan di halaman login.'
+                    : 'Akun demo kini disembunyikan dari halaman login.',
+            ]);
+        }
+
+        return redirect()->route('superadmin.settings')->with('success', 'Pengaturan berhasil disimpan.');
+    }
+
+    public function resetGeminiQuota(Request $request)
+    {
+        if (!auth()->user()->isSuperAdmin()) {
+            abort(403, 'Akses ditolak. Fitur ini hanya untuk Super Admin.');
+        }
+
+        $today     = now()->toDateString();
+        $type      = $request->input('type', 'all');
+        $companyId = $request->filled('company_id') ? (int) $request->input('company_id') : null;
+
+        if ($type === 'tiket' || $type === 'all') {
+            \App\Models\Setting::set("gemini_req_{$today}", 0, $companyId);
+            \App\Models\Setting::set("gemini_tok_{$today}", 0, $companyId);
+            \App\Models\Setting::set('gemini_last_error', '', $companyId);
+        }
+
+        if ($type === 'documentation' || $type === 'all') {
+            \App\Models\Setting::set("doc_gemini_req_{$today}", 0, $companyId);
+            \App\Models\Setting::set("doc_gemini_tok_{$today}", 0, $companyId);
+            \App\Models\Setting::set('doc_gemini_last_error', '', $companyId);
+        }
+
+        $label  = $type === 'documentation' ? 'Chat Dokumentasi' : ($type === 'tiket' ? 'Analisis Tiket' : 'Gemini AI');
+        $params = $companyId ? ['company_id' => $companyId] : ['company_id' => 'global'];
+
+        return redirect()->route('superadmin.settings', $params)
+            ->with('success', "Statistik kuota {$label} untuk hari ini berhasil di-reset.");
+    }
 }

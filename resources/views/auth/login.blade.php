@@ -36,7 +36,7 @@
             <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;">Masuk</button>
         </form>
 
-        @if(\App\Models\Setting::isTrue('show_demo_credentials', true))
+        @if(\App\Models\Setting::isTrue('show_demo_credentials', true, null))
         <hr class="divider" style="margin: 20px 0 16px 0;">
         <div style="font-size:11.5px;color:var(--muted);text-align:center;">
             <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">

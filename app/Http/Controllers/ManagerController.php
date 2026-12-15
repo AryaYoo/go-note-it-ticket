@@ -484,49 +484,4 @@ class ManagerController extends Controller
 
         return redirect()->route('manager.ticket-settings')->with('success', 'Pengaturan tiket dan panduan rules AI berhasil diperbarui.');
     }
-
-    public function settings()
-    {
-        $showDemoCredentials = \App\Models\Setting::isTrue('show_demo_credentials', true);
-        $geminiStats = \App\Services\GeminiService::getUsageStats();
-        $docGeminiStats = \App\Services\DocumentationChatService::getUsageStats();
-        return view('manager.settings', compact('showDemoCredentials', 'geminiStats', 'docGeminiStats'));
-    }
-
-    public function updateSettings(Request $request)
-    {
-        $showDemo = $request->boolean('show_demo_credentials') ? '1' : '0';
-        \App\Models\Setting::set('show_demo_credentials', $showDemo);
-
-        if ($request->expectsJson() || $request->ajax()) {
-            return response()->json([
-                'success' => true,
-                'show_demo_credentials' => $showDemo === '1',
-                'message' => $showDemo === '1' ? 'Akun demo kini ditampilkan di halaman login.' : 'Akun demo kini disembunyikan dari halaman login.'
-            ]);
-        }
-
-        return redirect()->route('manager.settings')->with('success', 'Pengaturan berhasil disimpan.');
-    }
-
-    public function resetGeminiQuota(Request $request)
-    {
-        $today = now()->toDateString();
-        $type  = $request->input('type', 'all');
-
-        if ($type === 'tiket' || $type === 'all') {
-            \App\Models\Setting::set("gemini_req_{$today}", 0);
-            \App\Models\Setting::set("gemini_tok_{$today}", 0);
-            \App\Models\Setting::set('gemini_last_error', '');
-        }
-
-        if ($type === 'documentation' || $type === 'all') {
-            \App\Models\Setting::set("doc_gemini_req_{$today}", 0);
-            \App\Models\Setting::set("doc_gemini_tok_{$today}", 0);
-            \App\Models\Setting::set('doc_gemini_last_error', '');
-        }
-
-        $label = $type === 'documentation' ? 'Chat Dokumentasi' : ($type === 'tiket' ? 'Analisis Tiket' : 'Gemini AI');
-        return redirect()->route('manager.settings')->with('success', "Statistik kuota {$label} untuk hari ini berhasil di-reset.");
-    }
 }
