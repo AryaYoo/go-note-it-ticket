@@ -146,7 +146,7 @@
         <h1 style="margin-bottom:4px;">Master Data — Perangkat</h1>
         <div class="page-header-sub" id="device-count-sub">{{ $devices->count() }} perangkat terdaftar · Klik baris untuk detail lengkap</div>
     </div>
-    <div class="flex gap-8" style="align-items:center; flex-wrap:wrap;">
+    <div class="flex gap-8 master-toolbar" style="align-items:center; flex-wrap:wrap;">
         {{-- Search Input --}}
         <div class="search-input-wrap" style="min-width:240px; max-width:320px;">
             <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
@@ -155,23 +155,23 @@
         </div>
 
         {{-- Tombol Reset Search --}}
-        <button type="button" id="btn-reset-search" class="btn btn-ghost btn-sm" style="{{ request('search') ? 'display:inline-flex;' : 'display:none;' }} align-items:center; gap:5px; border:1px solid var(--border); color:var(--muted);" onclick="clearDeviceSearch()" title="Reset pencarian ke semua perangkat">
+        <button type="button" id="btn-reset-search" class="btn btn-ghost" style="{{ request('search') ? 'display:inline-flex;' : 'display:none;' }} border-color:var(--border); color:var(--muted);" onclick="clearDeviceSearch()" title="Reset pencarian ke semua perangkat">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-4.73"/></svg>
             Reset
         </button>
 
-        <a href="{{ route('master.devices.export') }}" class="btn btn-secondary btn-sm" title="Ekspor data perangkat ke file CSV">
+        <a href="{{ route('master.devices.export') }}" class="btn btn-secondary" title="Ekspor data perangkat ke file CSV">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
             Ekspor CSV
         </a>
-        <button class="btn btn-secondary btn-sm" onclick="document.getElementById('modal-import').classList.remove('hidden')">
+        <button type="button" class="btn btn-secondary" onclick="document.getElementById('modal-import').classList.remove('hidden')">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg>
             Impor CSV
         </button>
         @if($stores->isEmpty())
-            <button class="btn btn-primary btn-sm" disabled title="Tambahkan toko terlebih dahulu">Tambah Perangkat</button>
+            <button type="button" class="btn btn-primary" disabled title="Tambahkan toko terlebih dahulu">Tambah Perangkat</button>
         @else
-            <button class="btn btn-primary btn-sm" onclick="openAddModal()">
+            <button type="button" class="btn btn-primary" onclick="openAddModal()">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                 Tambah Perangkat
             </button>

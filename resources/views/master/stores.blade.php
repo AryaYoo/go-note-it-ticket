@@ -121,16 +121,16 @@
         <h1>Master Data — Toko</h1>
         <div class="page-header-sub">{{ $stores->count() }} toko terdaftar</div>
     </div>
-    <div class="flex gap-8">
-        <a href="{{ route('master.stores.export') }}" class="btn btn-secondary btn-sm" title="Ekspor data toko ke file CSV">
+    <div class="flex gap-8 master-toolbar" style="align-items:center; flex-wrap:wrap;">
+        <a href="{{ route('master.stores.export') }}" class="btn btn-secondary" title="Ekspor data toko ke file CSV">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
             Ekspor CSV
         </a>
-        <button class="btn btn-secondary btn-sm" onclick="document.getElementById('modal-import').classList.remove('hidden')">
+        <button type="button" class="btn btn-secondary" onclick="document.getElementById('modal-import').classList.remove('hidden')">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg>
             Impor CSV
         </button>
-        <button class="btn btn-primary btn-sm" onclick="openAddModal()">
+        <button type="button" class="btn btn-primary" onclick="openAddModal()">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
             Tambah Toko
         </button>

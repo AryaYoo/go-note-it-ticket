@@ -2,15 +2,14 @@ import './bootstrap';
 // App JS — Go-Note IT Ticketing
 
 /**
- * Ubah elemen <select> panjang menjadi dropdown dengan kolom pencarian (combobox).
+ * Ubah elemen <select> panjang menjadi satu kotak input search + dropdown langsung (inline autocomplete).
  */
 window.initSearchableSelect = function (target, opts = {}) {
     const select = typeof target === 'string' ? document.getElementById(target) : target;
     if (!select || select.dataset.ssInitialized === '1') return;
     select.dataset.ssInitialized = '1';
 
-    const placeholder = opts.placeholder || '— Pilih —';
-    const searchPlaceholder = opts.searchPlaceholder || 'Ketik untuk mencari...';
+    const searchPlaceholder = opts.searchPlaceholder || opts.placeholder || 'Cari & pilih...';
     const emptyText = opts.emptyText || 'Tidak ditemukan';
 
     const wrap = document.createElement('div');
@@ -21,21 +20,33 @@ window.initSearchableSelect = function (target, opts = {}) {
     select.classList.add('ss-native-select');
     select.tabIndex = -1;
 
-    const trigger = document.createElement('button');
-    trigger.type = 'button';
-    trigger.className = 'ss-trigger';
-    trigger.setAttribute('aria-haspopup', 'listbox');
-    trigger.setAttribute('aria-expanded', 'false');
+    const inputWrap = document.createElement('div');
+    inputWrap.className = 'ss-input-wrap';
+    inputWrap.innerHTML =
+        '<svg class="ss-input-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>';
+
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'ss-input';
+    input.placeholder = searchPlaceholder;
+    input.autocomplete = 'off';
+    input.setAttribute('role', 'combobox');
+    input.setAttribute('aria-autocomplete', 'list');
+    input.setAttribute('aria-expanded', 'false');
     if (opts.triggerHeight) {
-        trigger.style.minHeight = opts.triggerHeight;
-        trigger.style.height = opts.triggerHeight;
+        input.style.minHeight = opts.triggerHeight;
+        input.style.height = opts.triggerHeight;
     }
 
-    const triggerText = document.createElement('span');
-    triggerText.className = 'ss-trigger-text';
-    trigger.appendChild(triggerText);
+    const clearBtn = document.createElement('button');
+    clearBtn.type = 'button';
+    clearBtn.className = 'ss-clear-btn';
+    clearBtn.title = 'Bersihkan pilihan';
+    clearBtn.textContent = '✕';
 
-    trigger.insertAdjacentHTML(
+    inputWrap.appendChild(input);
+    inputWrap.appendChild(clearBtn);
+    inputWrap.insertAdjacentHTML(
         'beforeend',
         '<svg class="ss-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>'
     );
@@ -43,33 +54,23 @@ window.initSearchableSelect = function (target, opts = {}) {
     const dropdown = document.createElement('div');
     dropdown.className = 'ss-dropdown';
 
-    const searchBox = document.createElement('div');
-    searchBox.className = 'ss-search-box';
-    searchBox.innerHTML = '<svg class="ss-search-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>';
-
-    const searchInput = document.createElement('input');
-    searchInput.type = 'text';
-    searchInput.className = 'ss-search-input';
-    searchInput.placeholder = searchPlaceholder;
-    searchInput.autocomplete = 'off';
-    searchBox.appendChild(searchInput);
-
     const optionsList = document.createElement('div');
     optionsList.className = 'ss-options';
     optionsList.setAttribute('role', 'listbox');
 
-    dropdown.appendChild(searchBox);
     dropdown.appendChild(optionsList);
-    wrap.appendChild(trigger);
+    wrap.appendChild(inputWrap);
     wrap.appendChild(dropdown);
 
     let highlightedIndex = -1;
+    let isTyping = false;
 
     function syncLabel() {
         const selectedOpt = select.options[select.selectedIndex];
-        const hasVal = selectedOpt && selectedOpt.value !== '';
-        triggerText.textContent = selectedOpt ? selectedOpt.textContent.trim() : placeholder;
-        trigger.classList.toggle('is-placeholder', !hasVal);
+        const hasVal = Boolean(selectedOpt && selectedOpt.value !== '');
+        wrap.classList.toggle('has-value', hasVal);
+        input.value = hasVal ? selectedOpt.textContent.trim() : '';
+        isTyping = false;
     }
 
     function renderOptions(query = '') {
@@ -89,7 +90,8 @@ window.initSearchableSelect = function (target, opts = {}) {
             if (opt.value === select.value) div.classList.add('is-selected');
             div.dataset.value = opt.value;
             div.textContent = label;
-            div.addEventListener('click', function () {
+            div.addEventListener('mousedown', function (e) {
+                e.preventDefault();
                 chooseOption(opt.value);
             });
             optionsList.appendChild(div);
@@ -108,67 +110,81 @@ window.initSearchableSelect = function (target, opts = {}) {
         const changed = select.value !== val;
         select.value = val;
         syncLabel();
-        closeDropdown();
+        closeDropdown(false);
         if (changed) {
             select.dispatchEvent(new Event('change', { bubbles: true }));
         }
     }
 
-    function openDropdown() {
+    function openDropdown(showAll = true) {
         document.querySelectorAll('.ss-wrap.open').forEach((other) => {
             if (other !== wrap) {
                 other.classList.remove('open');
-                other.querySelector('.ss-trigger')?.setAttribute('aria-expanded', 'false');
+                other.querySelector('.ss-input')?.setAttribute('aria-expanded', 'false');
             }
         });
         wrap.classList.add('open');
-        trigger.setAttribute('aria-expanded', 'true');
-        searchInput.value = '';
-        renderOptions('');
-        setTimeout(() => {
-            searchInput.focus();
-            const selectedEl = optionsList.querySelector('.ss-option.is-selected');
-            if (selectedEl) selectedEl.scrollIntoView({ block: 'nearest' });
-        }, 10);
+        input.setAttribute('aria-expanded', 'true');
+        renderOptions(showAll ? '' : input.value);
+        const selectedEl = optionsList.querySelector('.ss-option.is-selected');
+        if (selectedEl) selectedEl.scrollIntoView({ block: 'nearest' });
     }
 
-    function closeDropdown() {
+    function closeDropdown(restore = true) {
         wrap.classList.remove('open');
-        trigger.setAttribute('aria-expanded', 'false');
+        input.setAttribute('aria-expanded', 'false');
+        if (restore) {
+            syncLabel();
+        }
     }
 
-    trigger.addEventListener('click', function (e) {
-        e.stopPropagation();
-        if (wrap.classList.contains('open')) {
-            closeDropdown();
-        } else {
-            openDropdown();
+    input.addEventListener('focus', function () {
+        openDropdown(true);
+        if (input.value) {
+            input.select();
         }
     });
 
-    searchInput.addEventListener('input', function () {
+    input.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (!wrap.classList.contains('open')) {
+            openDropdown(true);
+            if (input.value) input.select();
+        }
+    });
+
+    input.addEventListener('input', function () {
+        isTyping = true;
+        if (!wrap.classList.contains('open')) {
+            wrap.classList.add('open');
+            input.setAttribute('aria-expanded', 'true');
+        }
         renderOptions(this.value);
     });
 
-    searchInput.addEventListener('keydown', function (e) {
+    input.addEventListener('keydown', function (e) {
         const visibleOpts = Array.from(optionsList.querySelectorAll('.ss-option'));
         if (e.key === 'ArrowDown') {
             e.preventDefault();
+            if (!wrap.classList.contains('open')) openDropdown(!isTyping);
             if (visibleOpts.length === 0) return;
             highlightedIndex = (highlightedIndex + 1) % visibleOpts.length;
         } else if (e.key === 'ArrowUp') {
             e.preventDefault();
+            if (!wrap.classList.contains('open')) openDropdown(!isTyping);
             if (visibleOpts.length === 0) return;
             highlightedIndex = (highlightedIndex - 1 + visibleOpts.length) % visibleOpts.length;
         } else if (e.key === 'Enter') {
-            e.preventDefault();
-            const targetOpt = visibleOpts[highlightedIndex >= 0 ? highlightedIndex : 0];
-            if (targetOpt) chooseOption(targetOpt.dataset.value);
+            if (wrap.classList.contains('open')) {
+                e.preventDefault();
+                const targetOpt = visibleOpts[highlightedIndex >= 0 ? highlightedIndex : 0];
+                if (targetOpt) chooseOption(targetOpt.dataset.value);
+            }
             return;
         } else if (e.key === 'Escape') {
             e.preventDefault();
-            closeDropdown();
-            trigger.focus();
+            closeDropdown(true);
+            input.blur();
             return;
         } else {
             return;
@@ -180,20 +196,34 @@ window.initSearchableSelect = function (target, opts = {}) {
         }
     });
 
+    clearBtn.addEventListener('mousedown', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        const hadValue = select.value !== '';
+        select.value = '';
+        syncLabel();
+        openDropdown(true);
+        input.focus();
+        if (hadValue && select.hasAttribute('onchange')) {
+            select.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+    });
+
     dropdown.addEventListener('click', function (e) {
         e.stopPropagation();
     });
 
     document.addEventListener('click', function (e) {
-        if (!wrap.contains(e.target)) {
-            closeDropdown();
+        if (!wrap.contains(e.target) && wrap.classList.contains('open')) {
+            closeDropdown(true);
         }
     });
 
     select.addEventListener('change', syncLabel);
     select.addEventListener('invalid', function (e) {
         e.preventDefault();
-        openDropdown();
+        input.focus();
+        openDropdown(true);
     });
 
     if (select.form) {
