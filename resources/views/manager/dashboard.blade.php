@@ -671,6 +671,15 @@
             });
         }
 
+        if (typeof window.initSearchableSelect === 'function') {
+            window.initSearchableSelect('filter-device-store', {
+                placeholder: 'Semua Toko',
+                searchPlaceholder: 'Cari nama toko...',
+                emptyText: 'Toko tidak ditemukan',
+                triggerHeight: '34px',
+            });
+        }
+
         // Problematic Devices Chart (Top 10: Aset + Non-Aset)
         const problematicDevices = @json($topDeviceChartData);
         if (document.getElementById('problematicDevicesChart') && problematicDevices.length > 0) {

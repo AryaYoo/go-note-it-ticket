@@ -603,6 +603,19 @@ document.addEventListener('DOMContentLoaded', function() {
         input.value = activeSearch;
         filterDevices(activeSearch);
     }
+
+    if (typeof window.initSearchableSelect === 'function') {
+        window.initSearchableSelect('add-store_id', {
+            placeholder: '— Pilih Toko —',
+            searchPlaceholder: 'Cari nama toko...',
+            emptyText: 'Toko tidak ditemukan',
+        });
+        window.initSearchableSelect('edit-store_id', {
+            placeholder: '— Pilih Toko —',
+            searchPlaceholder: 'Cari nama toko...',
+            emptyText: 'Toko tidak ditemukan',
+        });
+    }
 });
 
 function getTypeBadgeClass(type) {
@@ -683,6 +696,9 @@ function openAddModal() {
     document.getElementById('modal-add-title').textContent = 'Tambah Perangkat';
     document.getElementById('btn-save-add').textContent = 'Simpan';
     document.getElementById('form-add').reset();
+    if (typeof window.syncSearchableSelect === 'function') {
+        window.syncSearchableSelect('add-store_id');
+    }
     document.getElementById('modal-add').classList.remove('hidden');
 }
 
@@ -691,6 +707,9 @@ function openDuplicateModal(dev, store) {
     document.getElementById('btn-save-add').textContent = 'Simpan Duplikat';
 
     document.getElementById('add-store_id').value = dev.store_id;
+    if (typeof window.syncSearchableSelect === 'function') {
+        window.syncSearchableSelect('add-store_id');
+    }
 
     // Pastikan type tersedia di select, jika tidak tambahkan secara dinamis
     const typeSelect = document.getElementById('add-type');
@@ -742,6 +761,9 @@ function openDuplicateModal(dev, store) {
 
 function openEditModal(dev, store) {
     document.getElementById('edit-store_id').value = dev.store_id;
+    if (typeof window.syncSearchableSelect === 'function') {
+        window.syncSearchableSelect('edit-store_id');
+    }
     document.getElementById('edit-type').value     = dev.type;
     document.getElementById('edit-alias').value    = dev.alias || '';
     document.getElementById('edit-model').value    = dev.model || '';

@@ -1606,4 +1606,175 @@ body.sidebar-collapsed .main-content {
     to { opacity: 1; }
 }
 
+/* ============================================================
+   COMPONENTS — Searchable Select (Combobox)
+   ============================================================ */
+.ss-wrap {
+    position: relative;
+    width: 100%;
+}
+
+.ss-native-select {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    pointer-events: none;
+    z-index: -1;
+}
+
+.ss-trigger {
+    width: 100%;
+    min-height: 36px;
+    padding: 6px 32px 6px 10px;
+    font-size: 13px;
+    font-family: 'Inter', system-ui, sans-serif;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: #fff;
+    color: var(--text);
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    position: relative;
+    transition: border-color 150ms, box-shadow 150ms;
+}
+
+.ss-trigger:hover {
+    border-color: #CBD5E1;
+}
+
+.ss-wrap.open .ss-trigger,
+.ss-trigger:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+}
+
+.ss-trigger.is-placeholder .ss-trigger-text {
+    color: var(--muted);
+}
+
+.ss-trigger-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 1;
+}
+
+.ss-chevron {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    pointer-events: none;
+    transition: transform 150ms ease;
+}
+
+.ss-wrap.open .ss-chevron {
+    transform: translateY(-50%) rotate(180deg);
+}
+
+.ss-dropdown {
+    display: none;
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    min-width: 240px;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+    z-index: 80;
+    overflow: hidden;
+}
+
+.ss-wrap.open .ss-dropdown {
+    display: block;
+}
+
+.ss-search-box {
+    padding: 8px;
+    border-bottom: 1px solid #F3F4F6;
+    background: #FAFAFA;
+    position: relative;
+}
+
+.ss-search-input {
+    width: 100%;
+    height: 32px;
+    padding: 0 10px 0 30px;
+    font-size: 12.5px;
+    font-family: inherit;
+    border: 1px solid #D1D5DB;
+    border-radius: 6px;
+    background: #fff;
+    color: var(--text);
+    box-sizing: border-box;
+}
+
+.ss-search-input:focus {
+    outline: none;
+    border-color: var(--primary);
+}
+
+.ss-search-icon {
+    position: absolute;
+    left: 17px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    pointer-events: none;
+}
+
+.ss-options {
+    max-height: 210px;
+    overflow-y: auto;
+    padding: 4px;
+}
+
+.ss-option {
+    padding: 7px 10px;
+    font-size: 12.5px;
+    color: var(--text);
+    border-radius: 5px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    transition: background 120ms ease;
+}
+
+.ss-option:hover,
+.ss-option.is-highlighted {
+    background: #EFF6FF;
+    color: #1D4ED8;
+}
+
+.ss-option.is-selected {
+    background: #DBEAFE;
+    color: #1E40AF;
+    font-weight: 600;
+}
+
+.ss-option.is-empty-opt {
+    color: var(--muted);
+}
+
+.ss-empty {
+    padding: 14px 10px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+
 
