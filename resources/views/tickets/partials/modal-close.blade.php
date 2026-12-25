@@ -83,6 +83,9 @@
                             </div>
                         </label>
                     </div>
+                    <div class="form-hint" style="font-size: 11px; margin-top: 3px;">
+                        Pilih manual — analisis AI akan menyesuaikan dengan klasifikasi ini.
+                    </div>
                 </div>
             </div>
 
@@ -635,6 +638,8 @@ function resetAiStatus() {
  */
 async function analyzeCloseModalImages() {
     const validFiles = closeTicketSlots.filter(f => f !== null);
+    const selectedStatus = document.querySelector('input[name="cm_status"]:checked')?.value || 'Closed';
+    const selectedStatusLabel = selectedStatus === 'Selesai' ? 'Selesai (Hands-on)' : 'Closed (Remote)';
 
     const btn = document.getElementById('btn-cm-ai-analyze');
     const statusDiv = document.getElementById('cm-ai-status');
@@ -648,14 +653,15 @@ async function analyzeCloseModalImages() {
     statusDiv.style.color = '#3730A3';
 
     if (validFiles.length > 0) {
-        statusDiv.innerHTML = `✦ Sedang menganalisis ${validFiles.length} foto bukti dan catatan tiket dengan AI...`;
+        statusDiv.innerHTML = `✦ Sedang menganalisis ${validFiles.length} foto bukti dan catatan tiket sesuai status <strong>${selectedStatusLabel}</strong>...`;
     } else if (currentCloseTicketNotes && currentCloseTicketNotes.trim() !== '') {
-        statusDiv.innerHTML = `✦ Sedang menganalisis penyelesaian otomatis berdasarkan catatan tiket & kendala dengan AI...`;
+        statusDiv.innerHTML = `✦ Sedang menganalisis penyelesaian otomatis sesuai status <strong>${selectedStatusLabel}</strong> berdasarkan catatan & kendala...`;
     } else {
-        statusDiv.innerHTML = `✦ Sedang merumuskan penyelesaian otomatis berdasarkan detail kendala tiket dengan AI...`;
+        statusDiv.innerHTML = `✦ Sedang merumuskan penyelesaian otomatis sesuai status <strong>${selectedStatusLabel}</strong> berdasarkan detail kendala...`;
     }
 
     const fd = new FormData();
+    fd.append('status', selectedStatus);
     validFiles.forEach(file => {
         fd.append('images[]', file);
     });
@@ -713,15 +719,6 @@ async function analyzeCloseModalImages() {
         applyAiField('cm-tindakan', 'badge-ai-tindakan', data.tindakan_dilakukan);
         applyAiField('cm-rootcause', 'badge-ai-rootcause', data.root_cause);
 
-        // Jika AI mendeteksi status penyelesaian tertentu (Closed vs Selesai)
-        if (data.status) {
-            const rad = document.querySelector(`input[name="cm_status"][value="${data.status}"]`);
-            if (rad) {
-                rad.checked = true;
-                updateCloseStatusChoice();
-            }
-        }
-
         // Jika AI mendeteksi tanggal penyelesaian tertentu
         if (data.tanggal_penyelesaian) {
             const tglInput = document.getElementById('cm-tgl-penyelesaian');
@@ -733,7 +730,7 @@ async function analyzeCloseModalImages() {
         statusDiv.style.background = '#F0FDF4';
         statusDiv.style.border = '1px solid #BBF7D0';
         statusDiv.style.color = '#15803D';
-        statusDiv.innerHTML = `✓ <strong>Analisis Selesai!</strong> Form penyelesaian berhasil dilengkapi oleh AI. Silakan periksa atau sesuaikan sebelum menutup tiket.`;
+        statusDiv.innerHTML = `✓ <strong>Analisis Selesai (${selectedStatusLabel})!</strong> Form penyelesaian berhasil dilengkapi oleh AI. Silakan periksa atau sesuaikan sebelum menutup tiket.`;
 
     } catch (err) {
         statusDiv.style.background = '#FEF2F2';

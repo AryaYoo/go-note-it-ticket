@@ -257,6 +257,7 @@ class TicketController extends Controller
             'images'   => 'nullable|array|max:3',
             'images.*' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:10240',
             'catatan'  => 'nullable|string|max:5000',
+            'status'   => 'nullable|in:Closed,Selesai',
         ]);
 
         try {
@@ -268,8 +269,9 @@ class TicketController extends Controller
             }
 
             $customNotes = $request->input('catatan');
+            $finalStatus = $request->input('status', 'Closed');
 
-            $result = $this->gemini->analyzeResolutionScreenshot($tmpPaths, $ticket, $customNotes);
+            $result = $this->gemini->analyzeResolutionScreenshot($tmpPaths, $ticket, $customNotes, $finalStatus);
 
             return response()->json(['success' => true, 'data' => $result]);
         } catch (\Throwable $e) {

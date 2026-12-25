@@ -248,10 +248,15 @@ PROMPT;
      * @param  string[] $imagePaths Array path file gambar (opsional, bisa kosong jika hanya berbasis catatan & konteks)
      * @param  \App\Models\Ticket|null $ticket Objek tiket terkait
      * @param  string|null $customNotes Catatan kustom tambahan jika ada
+     * @param  string|null $finalStatus Klasifikasi status akhir yang dipilih manual (Closed | Selesai)
      * @return array
      */
-    public function analyzeResolutionScreenshot(array $imagePaths = [], ?\App\Models\Ticket $ticket = null, ?string $customNotes = null): array
-    {
+    public function analyzeResolutionScreenshot(
+        array $imagePaths = [],
+        ?\App\Models\Ticket $ticket = null,
+        ?string $customNotes = null,
+        ?string $finalStatus = null
+    ): array {
         $imageParts = [];
         if (!empty($imagePaths)) {
             foreach (array_slice($imagePaths, 0, 3) as $path) {
@@ -268,6 +273,11 @@ PROMPT;
         }
 
         $catatan = trim($customNotes ?? ($ticket?->catatan ?? ''));
+        $selectedStatus = in_array($finalStatus, ['Closed', 'Selesai'], true) ? $finalStatus : 'Closed';
+
+        $statusGuidance = $selectedStatus === 'Selesai'
+            ? "Selesai (Hands-on — penanganan memerlukan tindakan fisik langsung di lokasi / visit teknisi / perbaikan atau pergantian perangkat secara langsung)."
+            : "Closed (Remote — penanganan diselesaikan dari jarak jauh melalui panduan, arahan, koordinasi, atau pengecekan/konfigurasi remote ke pihak toko/pengguna).";
 
         $contextInfo = '';
         if ($ticket) {
@@ -279,9 +289,12 @@ PROMPT;
                 . "- Dampak Operasional: " . ($ticket->dampak_operasional ?: 'Tidak ada catatan dampak') . "\n"
                 . "- Tindakan Penanganan Sementara: " . ($ticket->tindakan_dilakukan ?: 'Belum dicatat') . "\n"
                 . "- PIC: " . ($ticket->pic ?: 'Belum ditentukan') . "\n"
-                . "- CATATAN INTERNAL / PROGRES TIM (PENTING): " . (!empty($catatan) ? "\"{$catatan}\"" : '(Tidak ada catatan internal)') . "\n";
-        } elseif (!empty($catatan)) {
-            $contextInfo = "Konteks Tiket:\n- Catatan Internal Tim (PENTING): \"{$catatan}\"\n";
+                . "- CATATAN INTERNAL / PROGRES TIM (PENTING): " . (!empty($catatan) ? "\"{$catatan}\"" : '(Tidak ada catatan internal)') . "\n"
+                . "- KLASIFIKASI STATUS AKHIR (DIPILIH MANUAL OLEH PENGGUNA — WAJIB DIIKUTI): {$statusGuidance}\n";
+        } else {
+            $contextInfo = "Konteks Tiket:\n"
+                . (!empty($catatan) ? "- Catatan Internal Tim (PENTING): \"{$catatan}\"\n" : '')
+                . "- KLASIFIKASI STATUS AKHIR (DIPILIH MANUAL OLEH PENGGUNA — WAJIB DIIKUTI): {$statusGuidance}\n";
         }
 
         $hasImages = !empty($imageParts);
@@ -293,7 +306,7 @@ PROMPT;
 
         $prompt = <<<PROMPT
 Kamu adalah asisten IT Helpdesk profesional senior.
-Tugasmu adalah menganalisis kendala dan merumuskan formulir penyelesaian tiket secara otomatis.
+Tugasmu adalah menganalisis kendala dan merumuskan isi formulir penyelesaian tiket secara otomatis dengan MENGIKUTI klasifikasi status akhir yang telah dipilih manual oleh pengguna.
 
 {$contextInfo}
 
@@ -301,21 +314,21 @@ Tugasmu adalah menganalisis kendala dan merumuskan formulir penyelesaian tiket s
 
 PANDUAN UTAMA:
 1. SANGAT PENTING - PERTIMBANGKAN CATATAN INTERNAL: Catatan internal berisi progres aktual dari teknisi atau staff di lapangan (misalnya: sparepart yang diganti, kabel yang diperbaiki, konfigurasi ulang, pemindahan perangkat, koordinasi vendor, dll). Solusi dan tindakan yang kamu rumuskan WAJIB selaras dan mencerminkan catatan tersebut.
-2. Klasifikasi Status Akhir:
-   - Closed: jika penanganan selesai cukup melalui arahan / remote / panduan jarak jauh.
-   - Selesai: jika penanganan membutuhkan tindakan fisik langsung di lokasi (hands-on / pergantian hardware / visit).
+2. WAJIB MENGIKUTI KLASIFIKASI STATUS AKHIR ({$selectedStatus}):
+   - Jangan mengubah atau menentukan ulang status akhir; status akhir sudah ditetapkan manual oleh pengguna sebagai "{$selectedStatus}".
+   - Jika status akhir adalah "Closed" (Remote): rumuskan "tindakan_dilakukan", "solusi_diberikan", dan "root_cause" dengan sudut pandang penyelesaian jarak jauh (pengecekan remote, panduan/arahan kepada staff toko atau pengguna, koordinasi jarak jauh, restart/rekonfigurasi jarak jauh) sesuai konteks kendala, catatan, dan bukti.
+   - Jika status akhir adalah "Selesai" (Hands-on): rumuskan "tindakan_dilakukan", "solusi_diberikan", dan "root_cause" dengan sudut pandang penanganan fisik langsung di lokasi (visit, pengecekan/perbaikan fisik perangkat, penggantian kabel/hardware di tempat, pengujian langsung di lokasi) sesuai konteks kendala, catatan, dan bukti.
 3. Rumuskan formulir penyelesaian tiket dalam format JSON murni (tanpa markdown, tanpa ```json, tanpa teks pengantar atau penutup):
 
 {
-  "status": "<salah satu: Closed | Selesai>",
-  "tindakan_dilakukan": "<tindakan atau langkah teknis penanganan yang telah dilakukan untuk memperbaiki kendala, selaras dengan catatan internal dan kendala>",
-  "solusi_diberikan": "<solusi final yang diberikan dan konfirmasi bahwa perangkat/sistem kini telah berfungsi normal>",
+  "tindakan_dilakukan": "<tindakan atau langkah teknis penanganan yang telah dilakukan untuk memperbaiki kendala, selaras dengan klasifikasi {$selectedStatus}, catatan internal, dan kendala>",
+  "solusi_diberikan": "<solusi final yang diberikan sesuai klasifikasi {$selectedStatus} dan konfirmasi bahwa perangkat/sistem kini telah berfungsi normal>",
   "root_cause": "<akar penyebab terjadinya masalah/kendala berdasarkan analisis teknis IT, catatan internal, dan bukti gambar jika ada>",
   "tanggal_penyelesaian": "<tanggal selesai dalam format YYYY-MM-DD jika dapat disimpulkan dari waktu/tanggal bukti atau catatan, jika tidak kembalikan null>"
 }
 
 Aturan Pengisian:
-1. Berikan narasi yang jelas, profesional, ringkas, dan relevan dengan kendala dan catatan yang dilaporkan.
+1. Berikan narasi yang jelas, profesional, ringkas, dan relevan dengan kendala, catatan, dan klasifikasi status akhir ({$selectedStatus}).
 2. JANGAN gunakan tanda strip '-', 'belum diselesaikan', 'belum ada solusi', atau teks kosong. Ekstrak dan simpulkan solusi nyata yang komprehensif.
 3. Pastikan bahasa Indonesia yang digunakan baku, lugas, dan sesuai standar pelaporan IT Helpdesk.
 PROMPT;
